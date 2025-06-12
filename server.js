@@ -46,17 +46,69 @@ app.get("/", (req, res) => {
   res.send("Socket.io server is running with CORS protection!");
 });
 
+const onlineUsers = new Set()
+
 // Handle socket connections
 io.on("connection", (socket) => {
   console.log(`User connected: ${socket.id}`);
 
-  socket.on("message", (msg) => {
-    console.log(`Message from ${socket.id}: ${msg}`);
-    io.emit("message", msg); // Broadcast to all clients
+  // 1. Handle initial user authentication
+  socket.on('authenticate', (user) => {
+  	// console.log(`authenticate: ${userId}`);
+    // socket.userId = userId;
+    // onlineUsers.set(userId, socket.id);
+
+    // // Notify all clients this user is online
+    // io.emit('user:online', userId);
+
+	// socket.emit('users:online', Array.from(onlineUsers))
+	socket.userId = user.id
+    onlineUsers.add(user.id)
+	console.log('user', user)
+	console.log('onlineUsers', onlineUsers)
+
+    // Notify others
+    socket.broadcast.emit('user:online', user)
+
+    // ✅ Send the full list of currently online users to the newly connected user
+    io.emit('users:online', Array.from(onlineUsers))
   });
 
-  socket.on("disconnect", () => {
-    console.log(`User disconnected: ${socket.id}`);
+  // 2. Listen for new message from sender
+  socket.on('chat:send', (params) => {
+    // const { conversation_id, message, from_user_id, to_user_id } = data;
+    // console.log(`📨 Message from ${from_user_id} to ${to_user_id}: ${message}`);
+
+    // // 3. Emit to recipient if connected
+    // const recipientSocketId = users.get(to_user_id);
+    // if (recipientSocketId) {
+    //   io.to(recipientSocketId).emit('chat:message', {
+    //     conversation_id,
+    //     message,
+    //     from_user_id,
+    //     sent_at: new Date().toISOString(),
+    //   });
+    // }
+	console.log('chat:message', params);
+
+    // (Optional) Emit back to sender for local echo
+    socket.broadcast.emit('chat:message', params);
+
+	// io.emit('chat:messages', {
+    //   user_id: user.user_id
+    // })
+  });
+
+  // 4. Handle disconnect
+  socket.on('disconnected', (user) => {
+    const userId = user.id;
+    if (userId) {
+      onlineUsers.delete(userId);
+      socket.broadcast.emit('user:offline', {
+		user,
+		onlineUsers
+	  }); // Notify all clients
+    }
   });
 });
 
