@@ -105,9 +105,9 @@ io.on("connection", (socket) => {
     if (userId) {
       onlineUsers.delete(userId);
       socket.broadcast.emit('user:offline', {
-		user,
-		onlineUsers
-	  }); // Notify all clients
+        user,
+        onlineUsers: Array.from(onlineUsers)
+	    }); // Notify all clients
     }
   });
 });
