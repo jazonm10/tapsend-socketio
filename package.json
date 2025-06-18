@@ -11,9 +11,13 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "axios": "^1.10.0",
     "cors": "^2.8.5",
+    "cron": "^4.3.1",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "serialport": "^13.0.0",
+    "serialport-gsm": "^4.0.1",
     "socket.io": "^4.8.1"
   },
   "devDependencies": {

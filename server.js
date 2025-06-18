@@ -46,6 +46,28 @@ app.get("/", (req, res) => {
   res.send("Socket.io server is running with CORS protection!");
 });
 
+import Main from './modem.js'
+
+app.get('/list-com', function(req, res) {
+    console.log('main', Main.list())
+    res.send([])
+})
+
+app.get('/send', function(req, res) {
+  console.log('send', Main.sample())
+  res.send([])
+})
+
+app.get('/modem-serial', function(req, res) {
+  console.log('send', Main.model_serial())
+  res.send([])
+})
+
+app.get('/my-number', function(req, res) {
+  console.log('send', Main.own_number())
+  res.send([])
+})
+
 const onlineUsers = new Set()
 
 // Handle socket connections
