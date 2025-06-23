@@ -1,8 +1,11 @@
 import axios from 'axios'
 import dotenv from 'dotenv';
+import moment from 'moment';
+
+import cron from 'cron';
 
 dotenv.config();
-var config = process.env.PORT + '/api/'
+var config = process.env.API + '/api/'
 // let serialportgsm = require('serialport-gsm')
 import serialportgsm from 'serialport-gsm';
 
@@ -26,6 +29,63 @@ let options = {
     logger: console
 }
 
+const sms = async () => {
+    check({})
+        .then((res) => {
+            if (res) {
+                // return this.send(res.recipient, res.id)
+                var n = res
+                n = n.recipient
+                // console.log('sms', '63' + n.substring(1))
+                n = '63' + n.substring(1)
+                return send(n, res.content, res.id)
+            }
+        })
+}
+import https from 'https';
+const check = async (params) => {
+    return axios.request({
+        url: config + 'dispatch/check',
+        method: 'GET',
+        params,
+        httpsAgent: new https.Agent({
+            rejectUnauthorized: false
+        })
+    })
+        .then((res) => {
+            // console.log('sms', res)
+            return res.data
+        })
+        .catch((err) => {
+            console.log('err', err)
+        })
+}
+
+const send = (number, content, id) => {
+    if (number) {
+        modem.sendSMS(number, content, false, (err, sms) => {
+            if (err) {
+                check({
+                    dispatch_id: id,
+                    status_id: 3
+                })
+                return
+            }
+            console.log('send sms', sms)
+            check({
+                dispatch_id: id,
+                status_id: 2
+            })
+        })
+    }
+}
+
+const schedule = new cron.CronJob('*/5 * * * * *', () => {
+    console.log('Getting Schd ' + moment().format('LTS'))
+    sms()
+    console.log(config + 'dispatch/check')
+}, null, true, 'Asia/Manila')
+schedule.start()
 
 
 // modem.on('open', data => {
@@ -45,7 +105,7 @@ modem.on('onNewMessage', result => {
     console.log('onNewMessage', result)
 })
 
-modem.open('COM4', options, {})
+modem.open('COM5', options, {})
 
 modem.on('open', data => {
     console.log('open', data)
@@ -56,7 +116,7 @@ modem.on('open', data => {
 
 export default {
     async sms () {
-        this.check()
+        this.check({})
             .then((res) => {
                 if (res.id) {
                     // return this.send(res.recipient, res.id)
@@ -68,10 +128,11 @@ export default {
                 }
             })
     },
-    async check () {
+    async check (params) {
         return axios.request({
-            url: config + 'sms-sender',
-            method: 'GET'
+            url: config + 'dispatch/check',
+            method: 'GET',
+            params
         })
             .then((res) => {
                 // console.log('sms', res)
@@ -116,9 +177,19 @@ export default {
     },
     send (number, content, id) {
         if (number) {
-            modem.sendSMS(number, content, false, (sms) => {
+            modem.sendSMS(number, content, false, (err,sms) => {
+                if (err) {
+                    this.check({
+                        dispatch_id: id,
+                        status_id: 3
+                    })
+                    return
+                }
                 console.log('send sms', sms)
-                this.update(id, sms)
+                this.check({
+                    dispatch_id: id,
+                    status_id: 2
+                })
             })
         }
     },
