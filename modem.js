@@ -33,6 +33,11 @@ const sms = async () => {
     check({})
         .then((res) => {
             if (res) {
+                console.log('>>>>>>>>>>>', res)
+                // check({
+                //     dispatch_id: res.id,
+                //     status_id: 2
+                // })
                 // return this.send(res.recipient, res.id)
                 var n = res
                 n = n.recipient
@@ -105,7 +110,7 @@ modem.on('onNewMessage', result => {
     console.log('onNewMessage', result)
 })
 
-modem.open('COM5', options, {})
+modem.open('COM9', options, {})
 
 modem.on('open', data => {
     console.log('open', data)
