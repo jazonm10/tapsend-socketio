@@ -9,6 +9,14 @@ var config = process.env.API + '/api/'
 // let serialportgsm = require('serialport-gsm')
 import serialportgsm from 'serialport-gsm';
 
+serialportgsm.list().then(ports => {
+  ports.forEach(port => {
+    console.log(`Port: ${port.path} - ${port.manufacturer || 'Unknown Manufacturer'}`);
+  });
+}).catch(err => {
+  console.error('Error listing ports:', err);
+});
+
 let modem = serialportgsm.Modem()
 let options = {
     baudRate: 9600,
@@ -28,6 +36,60 @@ let options = {
     cnmiCommand: 'AT+CMGS=GSM',
     logger: console
 }
+
+const BASE_URL = config; // Laravel API base
+const port = 'COM3'; // or COM3 on Windows
+
+axios.defaults.httpsAgent = new https.Agent({ rejectUnauthorized: false });
+
+// modem.open('COM3', options, {})
+
+modem.open(port, options, () => {
+  console.log('Modem initialized');
+
+  setInterval(async () => {
+    // const { data: messages } = await axios.get(`${BASE_URL}sms/pending`, {
+    //     httpsAgent: agent
+    // });
+    // console.log(`Sending SMS to ${messages}`);
+    try {
+        const { data: messages } = await axios.get(`${BASE_URL}sms/pending`);
+        console.log(`Getting pending SMS to ${BASE_URL}sms/pending`);
+        for (const msg of messages) {
+            console.log(`Sending SMS to ${msg.recipient}: ${msg.id}`);
+            // var _number = msg
+            // _number = _number.recipient
+            // _number = '63' + _number.substring(1)
+            // console.log(`Getting pending SMS to ${BASE_URL}sms/update-status`);
+            const { data } = await axios.post(`${BASE_URL}sms/update-status`, {
+                id: msg.id,
+                dispatch_status_id: 2
+            });
+            console.log(`Sending SMS response ${data}`);
+            // modem.sendSMS(_number, msg.content, false, async (result) => {
+            //     if (result.success) {
+            //         await axios.post(`${BASE_URL}/sms/update-status`, {
+            //             id: msg.id,
+            //             dispatch_status_id: 2,
+            //             httpsAgent: agent
+            //         });
+            //         console.log('✅ SMS sent');
+            //     } else {
+            //         await axios.post(`${BASE_URL}/sms/update-status`, {
+            //             id: msg.id,
+            //             dispatch_status_id: 3,
+            //             httpsAgent: agent
+            //         });
+            //         console.log('❌ SMS failed');
+            //     }
+            // });
+        }
+    } catch (err) {
+        console.log('BASE_URL', BASE_URL)
+        console.error('API or Modem error:', err.message);
+    }
+  }, 5000); // Poll every 5 seconds
+});
 
 const sms = async () => {
     check({})
@@ -85,12 +147,12 @@ const send = (number, content, id) => {
     }
 }
 
-const schedule = new cron.CronJob('*/5 * * * * *', () => {
-    console.log('Getting Schd ' + moment().format('LTS'))
-    sms()
-    console.log(config + 'dispatch/check')
-}, null, true, 'Asia/Manila')
-schedule.start()
+// const schedule = new cron.CronJob('*/5 * * * * *', () => {
+//     console.log('Getting Schd ' + moment().format('LTS'))
+//     sms()
+//     console.log(config + 'dispatch/check')
+// }, null, true, 'Asia/Manila')
+// schedule.start()
 
 
 // modem.on('open', data => {
@@ -110,14 +172,14 @@ modem.on('onNewMessage', result => {
     console.log('onNewMessage', result)
 })
 
-modem.open('COM9', options, {})
+// modem.open('COM3', options, {})
 
-modem.on('open', data => {
-    console.log('open', data)
-    modem.initializeModem(() => {
-        console.log('modem is initialized')
-    })
-})
+// modem.on('open', data => {
+//     console.log('open', data)
+//     modem.initializeModem(() => {
+//         console.log('modem is initialized')
+//     })
+// })
 
 export default {
     async sms () {
