@@ -38,9 +38,10 @@ let options = {
 }
 
 const BASE_URL = config; // Laravel API base
-const port = 'COM3'; // or COM3 on Windows
+const port = 'COM9'; // or COM3 on Windows
 
 axios.defaults.httpsAgent = new https.Agent({ rejectUnauthorized: false });
+
 
 // modem.open('COM3', options, {})
 
@@ -57,38 +58,37 @@ modem.open(port, options, () => {
         console.log(`Getting pending SMS to ${BASE_URL}sms/pending`);
         for (const msg of messages) {
             console.log(`Sending SMS to ${msg.recipient}: ${msg.id}`);
-            // var _number = msg
-            // _number = _number.recipient
-            // _number = '63' + _number.substring(1)
+            var _number = msg
+            _number = _number.recipient
+            _number = '63' + _number.substring(1)
             // console.log(`Getting pending SMS to ${BASE_URL}sms/update-status`);
-            const { data } = await axios.post(`${BASE_URL}sms/update-status`, {
-                id: msg.id,
-                dispatch_status_id: 2
-            });
-            console.log(`Sending SMS response ${data}`);
-            // modem.sendSMS(_number, msg.content, false, async (result) => {
-            //     if (result.success) {
-            //         await axios.post(`${BASE_URL}/sms/update-status`, {
-            //             id: msg.id,
-            //             dispatch_status_id: 2,
-            //             httpsAgent: agent
-            //         });
-            //         console.log('✅ SMS sent');
-            //     } else {
-            //         await axios.post(`${BASE_URL}/sms/update-status`, {
-            //             id: msg.id,
-            //             dispatch_status_id: 3,
-            //             httpsAgent: agent
-            //         });
-            //         console.log('❌ SMS failed');
-            //     }
+            // const { data } = await axios.post(`${BASE_URL}sms/update-status`, {
+            //     id: msg.id,
+            //     dispatch_status_id: 2
             // });
+            // console.log(`Sending SMS response ${data}`);
+            modem.sendSMS(_number, msg.content, false, async (err, res) => {
+                console.log('res ----------------------------------------------->', res, err)
+                if (err) {
+                    await axios.post(`${BASE_URL}sms/update-status`, {
+                        id: msg.id,
+                        dispatch_status_id: 3
+                    });
+                    console.log('❌ SMS failed');
+                } else {
+                    await axios.post(`${BASE_URL}sms/update-status`, {
+                        id: msg.id,
+                        dispatch_status_id: 2
+                    });
+                    console.log('✅ SMS sent');
+                }
+            });
         }
     } catch (err) {
         console.log('BASE_URL', BASE_URL)
         console.error('API or Modem error:', err.message);
     }
-  }, 5000); // Poll every 5 seconds
+  }, 20000); // Poll every 20 seconds
 });
 
 const sms = async () => {
