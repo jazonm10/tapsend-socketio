@@ -1,7 +1,7 @@
 import axios from 'axios'
 import dotenv from 'dotenv';
 import moment from 'moment';
-
+import https from 'https';
 import cron from 'cron';
 
 dotenv.config();
@@ -9,13 +9,8 @@ var config = process.env.API + '/api/'
 // let serialportgsm = require('serialport-gsm')
 import serialportgsm from 'serialport-gsm';
 
-serialportgsm.list().then(ports => {
-  ports.forEach(port => {
-    console.log(`Port: ${port.path} - ${port.manufacturer || 'Unknown Manufacturer'}`);
-  });
-}).catch(err => {
-  console.error('Error listing ports:', err);
-});
+const portSelected = 'COM9';
+let accept = ['wch.cn'];
 
 let modem = serialportgsm.Modem()
 let options = {
@@ -38,131 +33,68 @@ let options = {
 }
 
 const BASE_URL = config; // Laravel API base
-const port = 'COM9'; // or COM3 on Windows
+ // or COM3 on Windows
 
 axios.defaults.httpsAgent = new https.Agent({ rejectUnauthorized: false });
 
 
 // modem.open('COM3', options, {})
-
-modem.open(port, options, () => {
-  console.log('Modem initialized');
-
-  setInterval(async () => {
-    // const { data: messages } = await axios.get(`${BASE_URL}sms/pending`, {
-    //     httpsAgent: agent
-    // });
-    // console.log(`Sending SMS to ${messages}`);
-    try {
-        const { data: messages } = await axios.get(`${BASE_URL}sms/pending`);
-        console.log(`Getting pending SMS to ${BASE_URL}sms/pending`);
-        for (const msg of messages) {
-            console.log(`Sending SMS to ${msg.recipient}: ${msg.id}`);
-            var _number = msg
-            _number = _number.recipient
-            _number = '63' + _number.substring(1)
-            // console.log(`Getting pending SMS to ${BASE_URL}sms/update-status`);
-            // const { data } = await axios.post(`${BASE_URL}sms/update-status`, {
-            //     id: msg.id,
-            //     dispatch_status_id: 2
-            // });
-            // console.log(`Sending SMS response ${data}`);
-            modem.sendSMS(_number, msg.content, false, async (err, res) => {
-                console.log('res ----------------------------------------------->', res, err)
-                if (err) {
-                    await axios.post(`${BASE_URL}sms/update-status`, {
-                        id: msg.id,
-                        dispatch_status_id: 3
-                    });
-                    console.log('❌ SMS failed');
-                } else {
-                    await axios.post(`${BASE_URL}sms/update-status`, {
-                        id: msg.id,
-                        dispatch_status_id: 2
-                    });
-                    console.log('✅ SMS sent');
-                }
-            });
+const sendSMS = async () => {
+    setInterval(async () => {
+        try {
+            const { data: messages } = await axios.get(`${BASE_URL}sms/pending`);
+            console.log(`Getting pending SMS to ${BASE_URL}sms/pending`);
+            for (const msg of messages) {
+                console.log(`Sending SMS to ${msg.recipient}: ${msg.id}`);
+                var _number = msg
+                _number = _number.recipient
+                _number = '63' + _number.substring(1)
+                modem.sendSMS(_number, msg.content, false, async (res) => {
+                    // console.log('res ----------------------------------------------->', res, err)
+                    var status = ['success']
+                    if (status.includes(res.status)) {
+                        await axios.post(`${BASE_URL}sms/update-status`, {
+                            id: msg.id,
+                            dispatch_status_id: 2
+                        });
+                        console.log('✅ SMS sent');
+                    } else {
+                        await axios.post(`${BASE_URL}sms/update-status`, {
+                            id: msg.id,
+                            dispatch_status_id: 3
+                        });
+                        console.log('❌ SMS failed');
+                    }
+                });
+            }
+        } catch (err) {
+            console.log('BASE_URL', BASE_URL)
+            console.error('API or Modem error:', err.message);
         }
-    } catch (err) {
-        console.log('BASE_URL', BASE_URL)
-        console.error('API or Modem error:', err.message);
+    }, 20000); // Poll every 20 seconds
+}
+
+serialportgsm.list().then(ports => {
+    const modemPort = ports.find(p => p.manufacturer && p.manufacturer.includes('wch.cn'));
+    if (!modemPort) {
+        console.error('❌ Could not find modem!');
+        return;
     }
-  }, 20000); // Poll every 20 seconds
+    const port = modemPort.path; // e.g., /dev/ttyUSB2
+    const options = { baudRate: 115200 };
+    console.log(`✅ Connecting: ${modemPort.friendlyName}`);
+
+    modem.open(port, options, (err) => {
+        if (err) {
+            console.error(`❌ Failed to open port ${port}:`, err.message);
+            return;
+        }
+        console.log(`✅ Successfully opened modem on dynamic port: ${port}`);
+        sendSMS();
+    });
+}).catch(err => {
+  console.error('Error listing ports:', err);
 });
-
-const sms = async () => {
-    check({})
-        .then((res) => {
-            if (res) {
-                console.log('>>>>>>>>>>>', res)
-                // check({
-                //     dispatch_id: res.id,
-                //     status_id: 2
-                // })
-                // return this.send(res.recipient, res.id)
-                var n = res
-                n = n.recipient
-                // console.log('sms', '63' + n.substring(1))
-                n = '63' + n.substring(1)
-                return send(n, res.content, res.id)
-            }
-        })
-}
-import https from 'https';
-const check = async (params) => {
-    return axios.request({
-        url: config + 'dispatch/check',
-        method: 'GET',
-        params,
-        httpsAgent: new https.Agent({
-            rejectUnauthorized: false
-        })
-    })
-        .then((res) => {
-            // console.log('sms', res)
-            return res.data
-        })
-        .catch((err) => {
-            console.log('err', err)
-        })
-}
-
-const send = (number, content, id) => {
-    if (number) {
-        modem.sendSMS(number, content, false, (err, sms) => {
-            if (err) {
-                check({
-                    dispatch_id: id,
-                    status_id: 3
-                })
-                return
-            }
-            console.log('send sms', sms)
-            check({
-                dispatch_id: id,
-                status_id: 2
-            })
-        })
-    }
-}
-
-// const schedule = new cron.CronJob('*/5 * * * * *', () => {
-//     console.log('Getting Schd ' + moment().format('LTS'))
-//     sms()
-//     console.log(config + 'dispatch/check')
-// }, null, true, 'Asia/Manila')
-// schedule.start()
-
-
-// modem.on('open', data => {
-//     modem.initializeModem(() => {
-//         console.log('modem is initialized')
-//         modem.sendSMS('639000000000', 'Message', tru, (sms) => {
-//             console.log('send sms', sms)
-//         })
-//     })
-// })
 
 modem.on('onSendingMessage', result => {
     console.log('onSendingMessage', result)
@@ -182,53 +114,8 @@ modem.on('onNewMessage', result => {
 // })
 
 export default {
-    async sms () {
-        this.check({})
-            .then((res) => {
-                if (res.id) {
-                    // return this.send(res.recipient, res.id)
-                    var n = res
-                    n = n.recipient
-                    // console.log('sms', '63' + n.substring(1))
-                    n = '63' + n.substring(1)
-                    return this.send(n, res.content, res.id)
-                }
-            })
-    },
-    async check (params) {
-        return axios.request({
-            url: config + 'dispatch/check',
-            method: 'GET',
-            params
-        })
-            .then((res) => {
-                // console.log('sms', res)
-                return res.data
-            })
-            .catch((err) => {
-                console.log('err', err.error)
-            })
-    },
-    async update (id, message) {
-        return axios.request({
-            url: config + 'sms-sender/update',
-            method: 'PUT',
-            data: {
-                id
-            }
-        })
-            .then((res) => {
-                return res
-            })
-            .catch((err) => {
-                console.log('err', err.error)
-            })
-    },
-    list () {
-        return serialportgsm.list((err, result) => {
-            console.log(result)
-            return result;
-        })
+    async list () {
+        return await serialportgsm.list()
     },
     model_serial () {
         return modem.getModemSerial((err, result) => {

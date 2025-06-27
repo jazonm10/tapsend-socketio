@@ -49,8 +49,7 @@ app.get("/", (req, res) => {
 import Main from './modem.js'
 
 app.get('/list-com', function(req, res) {
-    console.log('main', Main.list())
-    res.send([])
+    Main.list().then((ports) => res.send(ports))
 })
 
 app.get('/send', function(req, res) {
