@@ -67,26 +67,26 @@ app.get('/my-number', function(req, res) {
   res.send([])
 })
 
+import Turnstile from './turnstile.js'
+
+app.get('/serial', function(req, res) {
+  console.log('send', Turnstile.own_number())
+  res.send([])
+})
+
 const onlineUsers = new Set()
 
 // Handle socket connections
 io.on("connection", (socket) => {
-  console.log(`User connected: ${socket.id}`);
+  // console.log(`User connected: ${socket.id}`);
 
   // 1. Handle initial user authentication
   socket.on('authenticate', (user) => {
-  	// console.log(`authenticate: ${userId}`);
-    // socket.userId = userId;
-    // onlineUsers.set(userId, socket.id);
 
-    // // Notify all clients this user is online
-    // io.emit('user:online', userId);
-
-	// socket.emit('users:online', Array.from(onlineUsers))
 	socket.userId = user.id
     onlineUsers.add(user.id)
-	console.log('user', user)
-	console.log('onlineUsers', onlineUsers)
+	// console.log('user', user)
+	// console.log('onlineUsers', onlineUsers)
 
     // Notify others
     socket.broadcast.emit('user:online', user)
@@ -97,27 +97,10 @@ io.on("connection", (socket) => {
 
   // 2. Listen for new message from sender
   socket.on('chat:send', (params) => {
-    // const { conversation_id, message, from_user_id, to_user_id } = data;
-    // console.log(`📨 Message from ${from_user_id} to ${to_user_id}: ${message}`);
-
-    // // 3. Emit to recipient if connected
-    // const recipientSocketId = users.get(to_user_id);
-    // if (recipientSocketId) {
-    //   io.to(recipientSocketId).emit('chat:message', {
-    //     conversation_id,
-    //     message,
-    //     from_user_id,
-    //     sent_at: new Date().toISOString(),
-    //   });
-    // }
 	console.log('chat:message', params);
 
     // (Optional) Emit back to sender for local echo
     socket.broadcast.emit('chat:message', params);
-
-	// io.emit('chat:messages', {
-    //   user_id: user.user_id
-    // })
   });
 
   // 4. Handle disconnect

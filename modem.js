@@ -1,16 +1,14 @@
 import axios from 'axios'
 import dotenv from 'dotenv';
-import moment from 'moment';
 import https from 'https';
-import cron from 'cron';
 
 dotenv.config();
 var config = process.env.API + '/api/'
 // let serialportgsm = require('serialport-gsm')
 import serialportgsm from 'serialport-gsm';
 
-const portSelected = 'COM9';
-let accept = ['wch.cn'];
+// const portSelected = 'COM9';
+// let accept = ['wch.cn'];
 
 let modem = serialportgsm.Modem()
 let options = {
@@ -43,7 +41,7 @@ const sendSMS = async () => {
     setInterval(async () => {
         try {
             const { data: messages } = await axios.get(`${BASE_URL}sms/pending`);
-            console.log(`Getting pending SMS to ${BASE_URL}sms/pending`);
+            // console.log(`Getting pending SMS to ${BASE_URL}sms/pending`);
             for (const msg of messages) {
                 console.log(`Sending SMS to ${msg.recipient}: ${msg.id}`);
                 var _number = msg
@@ -75,13 +73,14 @@ const sendSMS = async () => {
 }
 
 serialportgsm.list().then(ports => {
+    console.log('list', ports);
     const modemPort = ports.find(p => p.manufacturer && p.manufacturer.includes('wch.cn'));
     if (!modemPort) {
         console.error('❌ Could not find modem!');
         return;
     }
     const port = modemPort.path; // e.g., /dev/ttyUSB2
-    const options = { baudRate: 115200 };
+    // const options = { baudRate: 115200 };
     console.log(`✅ Connecting: ${modemPort.friendlyName}`);
 
     modem.open(port, options, (err) => {
