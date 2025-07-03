@@ -74,6 +74,57 @@ app.get('/serial', function(req, res) {
   res.send([])
 })
 
+
+// import ISAPI from './ISAPI.js'
+import DigestFetch from 'digest-fetch';
+// import https from 'https';
+
+app.get('/test-hik', async function (req, res) {
+  const serialNumber = req.query.number;
+  console.log('send', serialNumber);
+  
+  const username = 'admin';
+  const password = 'AdV@nce25!';
+  const deviceUrl = 'http://localhost:8000/ISAPI/System/deviceInfo?format=json';
+
+  const client = new DigestFetch(username, password);
+  const result = await client.fetch(deviceUrl);
+  const data = await result.json();
+  console.log(data);
+  res.send(data);
+
+  // await client.fetch(deviceUrl)
+  // .then(response => {
+  //   console.log('Device info:', response.json());
+    
+  //   res.send(response)
+  // })
+  // .catch(error => {
+  //   if (error.response) {
+  //     console.error(`Request failed: ${error.response.status} ${error.response.statusText}`);
+  //     console.error('Response body:', error.response.data);
+  //   } else {
+  //     console.error('Error:', error.message);
+  //   }
+  // });
+})
+
+app.get('/test-turnstile', async function (req, res) {
+  const mainUrl = 'http://localhost:8000'
+  const devIndex = req.query.devIndex || '710E3906-C7D2-40BB-8B9B-82F7DBCEE7E2'
+  const door = req.query.door || 1
+  const username = 'admin';
+  const password = 'AdV@nce25!';
+  const deviceUrl = mainUrl + `/ISAPI/AccessControl/RemoteControl/door/${door}?format=json&devIndex=${devIndex}`;
+
+  const client = new DigestFetch(username, password);
+  const result = await client.fetch(deviceUrl);
+  const data = await result.json();
+  console.log(data);
+  res.send(data);
+})
+
+
 const onlineUsers = new Set()
 
 // Handle socket connections
