@@ -124,6 +124,32 @@ app.get('/test-turnstile', async function (req, res) {
   res.send(data);
 })
 
+app.get('/open-turnstile', async function (req, res) {
+  const mainUrl = 'http://localhost:8000'
+  const devIndex = req.query.devIndex || '710E3906-C7D2-40BB-8B9B-82F7DBCEE7E2'
+  const door = req.query.door || 1
+  const username = 'admin';
+  const password = 'AdV@nce25!';
+  const payload = {
+    RemoteControlDoor: {
+        cmd: 'open'
+    }
+  };
+  const deviceUrl = mainUrl + `/ISAPI/AccessControl/RemoteControl/door/${door}?format=json&devIndex=${devIndex}`;
+
+  const client = new DigestFetch(username, password);
+  const result = await client.fetch(deviceUrl, {
+    method: 'PUT',
+    headers: {
+      'X-Custom-Header': 'value',
+    },
+    body: JSON.stringify(payload)
+  });
+  const data = await result.json();
+  console.log(data);
+  res.send(data);
+})
+
 
 const onlineUsers = new Set()
 
