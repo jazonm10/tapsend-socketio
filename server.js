@@ -80,33 +80,20 @@ import DigestFetch from 'digest-fetch';
 // import https from 'https';
 
 app.get('/test-hik', async function (req, res) {
-  const serialNumber = req.query.number;
-  console.log('send', serialNumber);
-  
-  const username = 'admin';
-  const password = 'AdV@nce25!';
-  const deviceUrl = 'http://localhost:8000/ISAPI/System/deviceInfo?format=json';
+  const ___host = req.query.host || 'http://localhost:8000'
+  const ___username = req.query.username ||'admin';
+  const ___password = req.query.password ||'AdV@nce25!';
 
-  const client = new DigestFetch(username, password);
-  const result = await client.fetch(deviceUrl);
+  
+  const ___url = `${___host}/ISAPI/System/deviceInfo?format=json`;
+
+  // return res.send(___url)
+
+  const client = new DigestFetch(___username, ___password);
+  const result = await client.fetch(___url);
   const data = await result.json();
   console.log(data);
   res.send(data);
-
-  // await client.fetch(deviceUrl)
-  // .then(response => {
-  //   console.log('Device info:', response.json());
-    
-  //   res.send(response)
-  // })
-  // .catch(error => {
-  //   if (error.response) {
-  //     console.error(`Request failed: ${error.response.status} ${error.response.statusText}`);
-  //     console.error('Response body:', error.response.data);
-  //   } else {
-  //     console.error('Error:', error.message);
-  //   }
-  // });
 })
 
 app.get('/test-turnstile', async function (req, res) {
@@ -150,18 +137,20 @@ app.get('/open-turnstile', async function (req, res) {
   res.send(data);
 })
 
-app.get('/test-turnstile', async function (req, res) {
-  const ___host = reseq.query.host || 'http://localhost:8000'
+app.get('/testing-turnstile', async function (req, res) {
+  const ___host = req.query.host || 'http://localhost:8000'
   const ___index = req.query.devIndex || '710E3906-C7D2-40BB-8B9B-82F7DBCEE7E2'
   const ___door = req.query.door || 1
-  const ___username = reseq.query.username ||'admin';
-  const ___password = reseq.query.password ||'AdV@nce25!';
+  const ___username = req.query.username ||'admin';
+  const ___password = req.query.password ||'AdV@nce25!';
   const payload = {
     RemoteControlDoor: {
         cmd: 'open'
     }
   };
-  const ___url = ___host + `/ISAPI/AccessControl/RemoteControl/door/${___door}?format=json&devIndex=${___index}`;
+  const ___url = ___host + `/ISAPI/AccessControl/RemoteControl/door/${___door}?&devIndex=${___index}&format=json`;
+  
+  // return res.send(___url)
 
   const client = new DigestFetch(___username, ___password);
   const result = await client.fetch(___url, {
