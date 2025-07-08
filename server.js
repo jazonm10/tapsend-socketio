@@ -84,6 +84,8 @@ app.get('/test-hik', async function (req, res) {
   const ___username = req.query.username ||'admin';
   const ___password = req.query.password ||'AdV@nce25!';
 
+  // return req.query;
+
   
   const ___url = `${___host}/ISAPI/System/deviceInfo?format=json`;
 
@@ -96,42 +98,21 @@ app.get('/test-hik', async function (req, res) {
   res.send(data);
 })
 
-app.get('/test-turnstile', async function (req, res) {
-  const mainUrl = 'http://localhost:8000'
-  const devIndex = req.query.devIndex || '710E3906-C7D2-40BB-8B9B-82F7DBCEE7E2'
-  const door = req.query.door || 1
-  const username = 'admin';
-  const password = 'AdV@nce25!';
-  const deviceUrl = mainUrl + `/ISAPI/AccessControl/RemoteControl/door/${door}?format=json&devIndex=${devIndex}`;
+app.get('/device-info', async function (req, res) {
+  const ___host = req.query.host || 'http://localhost:8000'
+  const ___username = req.query.username ||'admin';
+  const ___password = req.query.password ||'AdV@nce25!';
+  const ___index = req.query.devIndex || '710E3906-C7D2-40BB-8B9B-82F7DBCEE7E2'
 
-  const client = new DigestFetch(username, password);
-  const result = await client.fetch(deviceUrl);
-  const data = await result.json();
-  console.log(data);
-  res.send(data);
-})
+  // return req.query;
 
-app.get('/open-turnstile', async function (req, res) {
-  const mainUrl = 'http://localhost:8000'
-  const devIndex = req.query.devIndex || '710E3906-C7D2-40BB-8B9B-82F7DBCEE7E2'
-  const door = req.query.door || 1
-  const username = 'admin';
-  const password = 'AdV@nce25!';
-  const payload = {
-    RemoteControlDoor: {
-        cmd: 'open'
-    }
-  };
-  const deviceUrl = mainUrl + `/ISAPI/AccessControl/RemoteControl/door/${door}?format=json&devIndex=${devIndex}`;
+  
+  const ___url = `${___host}/ISAPI/System/deviceInfo?format=json&devIndex=${___index}`;
 
-  const client = new DigestFetch(username, password);
-  const result = await client.fetch(deviceUrl, {
-    method: 'PUT',
-    headers: {
-      'X-Custom-Header': 'value',
-    },
-    body: JSON.stringify(payload)
-  });
+  // return res.send(___url)
+
+  const client = new DigestFetch(___username, ___password);
+  const result = await client.fetch(___url);
   const data = await result.json();
   console.log(data);
   res.send(data);
@@ -148,22 +129,27 @@ app.get('/testing-turnstile', async function (req, res) {
         cmd: 'open'
     }
   };
-  const ___url = ___host + `/ISAPI/AccessControl/RemoteControl/door/${___door}?&devIndex=${___index}&format=json`;
+  const ___url = ___host + `/ISAPI/AccessControl/RemoteControl/door/${___door}?format=json&devIndex=${___index}`;
   
   // return res.send(___url)
 
   const client = new DigestFetch(___username, ___password);
   const result = await client.fetch(___url, {
     method: 'PUT',
-    headers: {
-      'X-Custom-Header': 'value',
-    },
+    // headers: {
+    //   'X-Custom-Header': 'value',
+    // },
     body: JSON.stringify(payload)
   });
   const data = await result.json();
   console.log(data);
   res.send(data);
 })
+
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).send('Something broke!');
+});
 
 
 const onlineUsers = new Set()
