@@ -26,7 +26,8 @@ let options = {
     incomingSMSIndication: true,
     pin: '',
     customInitCommand: '',
-    cnmiCommand: 'AT+CMGS=GSM',
+    // cnmiCommand: 'AT+CMGS=GSM',
+    // cnmiCommand: 'AT+CMGF=0',
     logger: console
 }
 
@@ -147,7 +148,7 @@ export default {
         }
     },
     sample () {
-        modem.sendSMS('639215128051', 'Merry Christmas movie review: A thriller. A murder mystery. A murder mystery. A murder mystery A murder mystery A murder mystery A murder my Merry Christmas movie review: A thriller. A murder mystery. A murder mystery. A murder mystery A murder mystery A murder mystery A murder my', false, (sms) => {
+        modem.sendSMS('639215128051', 'Jason Escoton has arrived the school at 02:48 PM.', false, (sms) => {
             console.log('send sms', sms)
         })
     }
